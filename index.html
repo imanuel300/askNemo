@@ -163,7 +163,12 @@
   // The phrase shown to the audience while the performer secretly types the answer.
   const COVER = "נמו היקר והחכם, אני מבקש ממך בכל לשון של בקשה, אנא ענה לי על השאלה הבאה";
   const PLACEHOLDER = "נמו, אנא ענה על השאלה הבאה...";
-  const TRIGGER = ".";
+  // Start secret mode: "." / "/" / "ץ" as the first character.
+  // ("ץ" is what the "." key types on a Hebrew keyboard; no Hebrew word starts with it.)
+  const START_KEYS = [".", "/", "ץ"];
+  // End secret mode: "." / "/" or Enter (Enter inserts an invisible marker char).
+  const END_MARK = "\u2063";
+  const END_KEYS = [".", "/", END_MARK];
 
   const input = document.getElementById("petition");
   const wrap = document.getElementById("petitionWrap");
@@ -177,10 +182,13 @@
    * Raw without leading "."        -> normal text, no secret.
    */
   function parse(raw) {
-    if (!raw.startsWith(TRIGGER)) {
+    if (!START_KEYS.includes(raw[0])) {
       return { shown: raw, secret: "", inSecret: false };
     }
-    const end = raw.indexOf(TRIGGER, 1);
+    let end = -1;
+    for (let i = 1; i < raw.length; i++) {
+      if (END_KEYS.includes(raw[i])) { end = i; break; }
+    }
     const inSecret = end === -1;
     const secret = inSecret ? raw.slice(1) : raw.slice(1, end);
     // Every typed char (secret or after) reveals the next char of the cover phrase.
@@ -219,7 +227,17 @@
   input.addEventListener("input", () => { caretToEnd(); render(); });
   input.addEventListener("keydown", (e) => {
     if (["ArrowLeft", "ArrowRight", "Home", "End", "ArrowUp", "ArrowDown"].includes(e.key)) e.preventDefault();
-    if (e.key === "Enter") { e.preventDefault(); question.focus(); }
+    if (e.key === "Enter") {
+      e.preventDefault();
+      if (parse(input.value).inSecret) {
+        // Close the secret answer with Enter (works on any keyboard layout)
+        input.value += END_MARK;
+        caretToEnd();
+        render();
+      } else {
+        question.focus();
+      }
+    }
   });
   input.addEventListener("click", caretToEnd);
   input.addEventListener("focus", () => { wrap.classList.add("focused"); caretToEnd(); render(); });
