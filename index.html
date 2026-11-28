@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>שאל את נמו</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: "Segoe UI", Arial, sans-serif;
+    color: #e8f6ff;
+    background: radial-gradient(ellipse at top, #0b4f7c 0%, #052a45 55%, #01121f 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .card {
+    width: 100%;
+    max-width: 640px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 20px;
+    padding: 32px 28px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(6px);
+  }
+  h1 {
+    text-align: center;
+    margin: 0 0 6px;
+    font-size: 2.4rem;
+    letter-spacing: 1px;
+  }
+  .fish { font-size: 3.5rem; text-align: center; display: block; animation: swim 4s ease-in-out infinite; }
+  @keyframes swim {
+    0%, 100% { transform: translateX(0) rotate(0deg); }
+    50% { transform: translateX(-20px) rotate(-5deg); }
+  }
+  .subtitle { text-align: center; opacity: 0.75; margin: 0 0 28px; }
+  label { display: block; margin: 18px 0 6px; font-weight: 600; }
+
+  /* Petition box: a visible fake display with an invisible real input on top */
+  .petition-wrap { position: relative; }
+  .petition-display {
+    min-height: 52px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    font-size: 1.1rem;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .petition-wrap.focused .petition-display { border-color: #ffa94d; box-shadow: 0 0 0 3px rgba(255, 169, 77, 0.25); }
+  .petition-display .placeholder { opacity: 0.45; }
+  .caret {
+    display: inline-block;
+    width: 2px;
+    height: 1.2em;
+    vertical-align: text-bottom;
+    background: #ffa94d;
+    margin-inline-start: 1px;
+    animation: blink 1s step-end infinite;
+  }
+  /* Subtle hint for the performer only: caret is a hair lighter while in secret mode */
+  .petition-wrap.secret .caret { background: #ffb366; }
+  .petition-wrap:not(.focused) .caret { display: none; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .petition-input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    font-size: 16px; /* prevents iOS zoom */
+    border: none;
+    cursor: text;
+  }
+
+  input.question {
+    width: 100%;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    color: inherit;
+    font-size: 1.1rem;
+    font-family: inherit;
+    outline: none;
+  }
+  input.question:focus { border-color: #ffa94d; box-shadow: 0 0 0 3px rgba(255, 169, 77, 0.25); }
+  input.question::placeholder { color: rgba(232, 246, 255, 0.45); }
+
+  .buttons { display: flex; gap: 12px; margin-top: 24px; }
+  button {
+    flex: 1;
+    padding: 14px;
+    font-size: 1.1rem;
+    font-family: inherit;
+    font-weight: 700;
+    border-radius: 12px;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.1s, filter 0.2s;
+  }
+  button:hover { filter: brightness(1.1); }
+  button:active { transform: scale(0.98); }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .ask { background: linear-gradient(135deg, #ff8c1a, #ff5e3a); color: #fff; }
+  .reset { background: rgba(255, 255, 255, 0.15); color: #e8f6ff; flex: 0 0 30%; }
+
+  .answer {
+    margin-top: 28px;
+    min-height: 80px;
+    text-align: center;
+    font-size: 1.6rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+  }
+  .answer .from { font-size: 1rem; opacity: 0.7; font-weight: 400; margin-bottom: 6px; }
+  .answer.show { animation: reveal 1.2s ease forwards; }
+  @keyframes reveal {
+    from { opacity: 0; transform: scale(0.8); filter: blur(8px); }
+    to { opacity: 1; transform: scale(1); filter: blur(0); }
+  }
+  .thinking { font-size: 1.1rem; opacity: 0.8; animation: pulse 0.8s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: 0.3; } }
+</style>
+</head>
+<body>
+<main class="card">
+  <span class="fish" aria-hidden="true">🐠</span>
+  <h1>שאל את נמו</h1>
+  <p class="subtitle">נמו יודע הכל. פנה אליו בכבוד ושאל את שאלתך.</p>
+
+  <label for="petition">פנייה לנמו</label>
+  <div class="petition-wrap" id="petitionWrap">
+    <div class="petition-display" id="petitionDisplay" aria-hidden="true"></div>
+    <input id="petition" class="petition-input" type="text"
+           autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+           aria-label="פנייה לנמו">
+  </div>
+
+  <label for="question">השאלה שלך</label>
+  <input id="question" class="question" type="text" autocomplete="off"
+         placeholder="מה תרצה לשאול?">
+
+  <div class="buttons">
+    <button class="ask" id="askBtn" type="button">שאל את נמו</button>
+    <button class="reset" id="resetBtn" type="button">שאלה חדשה</button>
+  </div>
+
+  <div class="answer" id="answer" aria-live="polite"></div>
+</main>
+
+<script>
+  // The phrase shown to the audience while the performer secretly types the answer.
+  const COVER = "נמו היקר והחכם, אני מבקש ממך בכל לשון של בקשה, אנא ענה לי על השאלה הבאה";
+  const PLACEHOLDER = "נמו, אנא ענה על השאלה הבאה...";
+  const TRIGGER = ".";
+
+  const input = document.getElementById("petition");
+  const wrap = document.getElementById("petitionWrap");
+  const display = document.getElementById("petitionDisplay");
+  const question = document.getElementById("question");
+  const answerEl = document.getElementById("answer");
+
+  /**
+   * Parse the raw typed text.
+   * Raw "." + secret + "." + rest  -> secret answer, cover phrase shown instead.
+   * Raw without leading "."        -> normal text, no secret.
+   */
+  function parse(raw) {
+    if (!raw.startsWith(TRIGGER)) {
+      return { shown: raw, secret: "", inSecret: false };
+    }
+    const end = raw.indexOf(TRIGGER, 1);
+    const inSecret = end === -1;
+    const secret = inSecret ? raw.slice(1) : raw.slice(1, end);
+    // Every typed char (secret or after) reveals the next char of the cover phrase.
+    // Once the cover phrase is exhausted, extra chars typed after the closing "." are shown as-is.
+    let shown = COVER.slice(0, raw.length);
+    if (!inSecret && raw.length > COVER.length) {
+      const overflowStart = Math.max(COVER.length, end + 1);
+      shown = COVER + raw.slice(overflowStart);
+    }
+    return { shown, secret, inSecret };
+  }
+
+  function render() {
+    const { shown, inSecret } = parse(input.value);
+    display.textContent = "";
+    if (shown) {
+      display.appendChild(document.createTextNode(shown));
+    } else if (!wrap.classList.contains("focused")) {
+      const ph = document.createElement("span");
+      ph.className = "placeholder";
+      ph.textContent = PLACEHOLDER;
+      display.appendChild(ph);
+    }
+    const caret = document.createElement("span");
+    caret.className = "caret";
+    display.appendChild(caret);
+    wrap.classList.toggle("secret", inSecret);
+  }
+
+  // Keep the caret at the end so edits always happen at the end of the raw text.
+  function caretToEnd() {
+    const len = input.value.length;
+    input.setSelectionRange(len, len);
+  }
+
+  input.addEventListener("input", () => { caretToEnd(); render(); });
+  input.addEventListener("keydown", (e) => {
+    if (["ArrowLeft", "ArrowRight", "Home", "End", "ArrowUp", "ArrowDown"].includes(e.key)) e.preventDefault();
+    if (e.key === "Enter") { e.preventDefault(); question.focus(); }
+  });
+  input.addEventListener("click", caretToEnd);
+  input.addEventListener("focus", () => { wrap.classList.add("focused"); caretToEnd(); render(); });
+  input.addEventListener("blur", () => { wrap.classList.remove("focused"); render(); });
+  input.addEventListener("paste", (e) => e.preventDefault());
+
+  question.addEventListener("keydown", (e) => { if (e.key === "Enter") ask(); });
+
+  const EVASIVE = [
+    "נמו לא בטוח שאתה ראוי לתשובה...",
+    "נמו עייף כרגע. נסה שוב מאוחר יותר.",
+    "השאלה הזו עמוקה מדי אפילו בשביל האוקיינוס.",
+    "נמו מסרב לענות לפנייה שאינה מכבדת.",
+    "המים עכורים מדי היום. שאל שוב.",
+  ];
+
+  function showAnswer(text, withFrom) {
+    answerEl.classList.remove("show");
+    answerEl.innerHTML = '<span class="thinking">נמו חושב... 🫧</span>';
+    setTimeout(() => {
+      answerEl.textContent = "";
+      if (withFrom) {
+        const from = document.createElement("span");
+        from.className = "from";
+        from.textContent = "נמו אומר:";
+        answerEl.appendChild(from);
+      }
+      const t = document.createElement("span");
+      t.textContent = text;
+      answerEl.appendChild(t);
+      void answerEl.offsetWidth; // restart animation
+      answerEl.classList.add("show");
+    }, 1800);
+  }
+
+  function ask() {
+    const { shown, secret } = parse(input.value);
+    if (!shown.trim()) {
+      showAnswer("עליך לפנות לנמו כראוי לפני שתשאל.", false);
+      return;
+    }
+    if (!question.value.trim()) {
+      showAnswer("נמו מחכה לשאלה שלך...", false);
+      return;
+    }
+    if (secret.trim()) {
+      showAnswer(secret.trim(), true);
+    } else {
+      showAnswer(EVASIVE[Math.floor(Math.random() * EVASIVE.length)], false);
+    }
+  }
+
+  function reset() {
+    input.value = "";
+    question.value = "";
+    answerEl.textContent = "";
+    answerEl.classList.remove("show");
+    render();
+    input.focus();
+  }
+
+  document.getElementById("askBtn").addEventListener("click", ask);
+  document.getElementById("resetBtn").addEventListener("click", reset);
+
+  render();
+</script>
+</body>
+</html>
